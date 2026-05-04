@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hostel Login</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="simple-header">
+    <h1 style="text-align: center;">Smart Hostel</h1>
+    <p style="text-align: center;">Digital Hostel Management Portal</p>
+  </div>
+
+  <div class="login-page">
+    <div class="card login-card">
+      <h2>Welcome Back</h2>
+      <p class="muted">Login to manage rooms, complaints, notices, and fee activity.</p>
+
+      <div class="chip-row" style="margin:12px 0 14px;">
+        <span class="chip">Live Room Status</span>
+        <span class="chip">Quick Complaints</span>
+        <span class="chip">Fee Tracking</span>
+      </div>
+
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="Enter username">
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Enter password">
+      </div>
+
+      <div class="field">
+        <label>Role</label>
+        <select id="role">
+          <option value="">Select role</option>
+          <option value="admin">Admin</option>
+          <option value="student">Student</option>
+          <option value="staff">Staff</option>
+        </select>
+      </div>
+
+      <button onclick="doLogin()">Login</button>
+      <p id="msg" class="muted"></p>
+
+      <div class="demo-buttons">
+        <button class="secondary" onclick="fillLogin('admin','admin123','admin')">Demo Admin</button>
+        <button class="secondary" onclick="fillLogin('ravi','pass123','student')">Demo Student</button>
+        <button class="secondary" onclick="fillLogin('mohan','staff123','staff')">Demo Staff</button>
+      </div>
+
+      <p style="margin-top:12px;">
+        New student? <a href="preregister.html">Pre-register here</a>
+      </p>
+    </div>
+
+    <div class="grid">
+      <div class="card card-soft">
+        <h3>Why Students Prefer Smart Hostel</h3>
+        <div class="chip-row" style="margin-top:10px;">
+          <span class="chip">24x7 Complaint Tracking</span>
+          <span class="chip">Digital Fee Receipts</span>
+          <span class="chip">Transparent Room Status</span>
+          <span class="chip">Warden Contact Access</span>
+        </div>
+        <p class="muted" style="margin-top:12px;">Everything from room updates to maintenance history is visible to students, staff, and admin in one portal.</p>
+      </div>
+
+      <div class="card highlight">
+        <h3>Payment Methods and Support</h3>
+        <div class="notice-item">
+          <strong>UPI:</strong> Instant confirmation, best for quick hostel fee payment.
+        </div>
+        <div class="notice-item">
+          <strong>Card:</strong> Secure gateway payment with automatic transaction tracking.
+        </div>
+        <div class="notice-item">
+          <strong>Cash:</strong> Pay at hostel office and keep receipt number for records.
+        </div>
+        <p class="muted" style="margin-bottom:0;">Need help with payment issues? Contact hostel office between 9:00 AM and 6:00 PM.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">Smart Hostel Portal | Fast, colorful, and student-friendly</div>
+
+  <script src="common.js"></script>
+  <script>
+    function fillLogin(username, password, role) {
+      byId('username').value = username;
+      byId('password').value = password;
+      byId('role').value = role;
+    }
+
+    function doLogin() {
+      var username = byId('username').value.trim();
+      var password = byId('password').value.trim();
+      var role = byId('role').value;
+
+      if (!username || !password || !role) {
+        byId('msg').textContent = 'Please fill all fields.';
+        return;
+      }
+
+      if (!loginUser(username, password, role)) {
+        byId('msg').textContent = 'Wrong username, password, or role.';
+        return;
+      }
+
+      if (role === 'admin') window.location.href = 'admin-dashboard.html';
+      if (role === 'student') window.location.href = 'student-dashboard.html';
+      if (role === 'staff') window.location.href = 'staff-dashboard.html';
+    }
+  </script>
+</body>
+</html>

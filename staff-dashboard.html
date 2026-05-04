@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Dashboard</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="topbar">
+    <h1>Staff Dashboard</h1>
+    <p id="staffWelcome"></p>
+  </div>
+
+  <div class="page">
+    <div class="menu">
+      <button onclick="openPart('home')">Home</button>
+      <button onclick="openPart('logs')">Work Logs</button>
+      <button onclick="openPart('facilities')">Facilities</button>
+      <button onclick="openPart('complaints')">Complaints</button>
+      <button class="danger" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="home" class="section active">
+      <div class="stats" id="staffStats"></div>
+      <div class="grid">
+        <div class="card highlight" id="staffFocusCard"></div>
+        <div class="card card-soft" id="staffShiftCard"></div>
+      </div>
+    </div>
+
+    <div id="logs" class="section">
+      <div class="card">
+        <h3>Add Work Log</h3>
+        <div class="field">
+          <label>Room</label>
+          <input type="text" id="logRoom" placeholder="Example A-101">
+        </div>
+        <div class="field">
+          <label>Work</label>
+          <textarea id="logWork" placeholder="Write work details"></textarea>
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="logPriority">
+            <option value="Normal">Normal</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+        <button onclick="addLog()">Save Log</button>
+      </div>
+      <div class="card" id="staffLogList"></div>
+    </div>
+
+    <div id="facilities" class="section">
+      <div class="card">
+        <h3>Facilities Service Board</h3>
+        <p class="muted" style="margin:6px 0 10px;">Use this board for maintenance planning and support handoff.</p>
+        <div class="table-wrap" id="staffFacilityTable"></div>
+      </div>
+    </div>
+
+    <div id="complaints" class="section">
+      <div class="card">
+        <h3>Complaint List</h3>
+        <p class="muted" style="margin:6px 0 10px;">Open issues should be resolved first for better student satisfaction.</p>
+        <div class="table-wrap" id="staffComplaintList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var sectionIds = ['home', 'logs', 'facilities', 'complaints'];
+    var loginStaff = null;
+
+    window.onload = function () {
+      loginStaff = getLoginUser('staff');
+      if (!loginStaff) return;
+      byId('staffWelcome').textContent = 'Welcome, ' + loginStaff.name;
+      loadStaffPage();
+    };
+
+    function openPart(name) {
+      showSection(name, sectionIds);
+    }
+
+    function loadStaffPage() {
+      var myLogs = logData.filter(function (item) {
+        return item.staff === loginStaff.name;
+      });
+      var openComplaints = complaintData.filter(function (item) {
+        return item.status === 'OPEN';
+      }).length;
+
+      byId('staffStats').innerHTML =
+        '<div class="stat"><h3>My Logs</h3><p>' + myLogs.length + '</p></div>' +
+        '<div class="stat"><h3>Open Complaints</h3><p>' + openComplaints + '</p></div>' +
+        '<div class="stat"><h3>Rooms</h3><p>' + roomData.length + '</p></div>';
+
+      byId('staffFocusCard').innerHTML =
+        '<h3>Today\'s Focus</h3>' +
+        '<p>Open complaints in queue: <strong>' + openComplaints + '</strong></p>' +
+        '<p>Completed logs by you: <strong>' + myLogs.length + '</strong></p>' +
+        '<p class="muted" style="margin-bottom:0;">Tip: update room details clearly to help admin tracking.</p>';
+
+      byId('staffShiftCard').innerHTML =
+        '<h3>Shift Snapshot</h3>' +
+        '<div class="feed-item"><strong>Staff:</strong> ' + loginStaff.name + '</div>' +
+        '<div class="feed-item"><strong>Updated:</strong> ' + new Date().toLocaleString() + '</div>';
+
+      loadLogs();
+      loadFacilities();
+      loadComplaints();
+    }
+
+    function loadFacilities() {
+      var html = '<table><tr><th>Hostel</th><th>Facility</th><th>Status</th><th>Timing</th><th>Contact</th><th>Notes</th></tr>';
+      for (var i = 0; i < facilityData.length; i++) {
+        var hostel = getHostelById(facilityData[i].hostelId);
+        html += '<tr><td>' + (hostel ? hostel.name : '-') + '</td><td>' + facilityData[i].name + '</td><td>' + tag(facilityData[i].availability) + '</td><td>' + facilityData[i].timing + '</td><td>' + facilityData[i].contact + '</td><td>' + facilityData[i].notes + '</td></tr>';
+      }
+      html += '</table>';
+      byId('staffFacilityTable').innerHTML = html;
+    }
+
+    function addLog() {
+      var room = byId('logRoom').value.trim();
+      var work = byId('logWork').value.trim();
+      var priority = byId('logPriority').value;
+      if (!room || !work) return;
+
+      logData.push({
+        id: logData.length + 1,
+        room: room,
+        staff: loginStaff.name,
+        work: work,
+        priority: priority,
+        status: 'DONE',
+        updatedAt: new Date().toLocaleString()
+      });
+      saveAllData();
+      byId('logRoom').value = '';
+      byId('logWork').value = '';
+      byId('logPriority').value = 'Normal';
+      loadLogs();
+      loadStaffPage();
+    }
+
+    function loadLogs() {
+      var myLogs = logData.filter(function (item) {
+        return item.staff === loginStaff.name;
+      });
+
+      var html = '<h3>My Work Logs</h3>';
+      if (myLogs.length === 0) html += '<p>No work logs yet.</p>';
+
+      for (var i = 0; i < myLogs.length; i++) {
+        html += '<div class="feed-item"><strong>Room ' + myLogs[i].room + '</strong><br>' + myLogs[i].work + '<br>' +
+          'Priority: ' + tag(myLogs[i].priority || 'Normal') + ' | ' + tag(myLogs[i].status) +
+          '<br><span class="muted">Updated: ' + (myLogs[i].updatedAt || '-') + '</span></div>';
+      }
+      byId('staffLogList').innerHTML = html;
+    }
+
+    function loadComplaints() {
+      var html = '<table><tr><th>Student</th><th>Issue</th><th>Status</th></tr>';
+      for (var i = 0; i < complaintData.length; i++) {
+        html += '<tr><td>' + complaintData[i].name + '</td><td>' + complaintData[i].text + '</td><td>' + tag(complaintData[i].status) + '</td></tr>';
+      }
+      html += '</table>';
+      byId('staffComplaintList').innerHTML = html;
+    }
+  </script>
+</body>
+</html>

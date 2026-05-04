@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="topbar">
+    <h1>Student Dashboard</h1>
+    <p id="welcome"></p>
+  </div>
+
+  <div class="page">
+    <div class="menu">
+      <button onclick="openPart('home')">Home</button>
+      <button onclick="openPart('room')">My Room</button>
+      <button onclick="openPart('hostel')">My Hostel</button>
+      <button onclick="openPart('facilities')">Facilities</button>
+      <button onclick="openPart('attendance')">Attendance</button>
+      <button onclick="openPart('fees')">Fees</button>
+      <button onclick="openPart('complaints')">Complaints</button>
+      <button onclick="openPart('notices')">Notices</button>
+      <button class="danger" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="home" class="section active">
+      <div class="stats" id="studentStats"></div>
+      <div class="grid">
+        <div class="card highlight" id="studentReminder"></div>
+        <div class="card card-soft" id="studentTimeline"></div>
+      </div>
+    </div>
+
+    <div id="room" class="section">
+      <div class="card" id="roomCard"></div>
+    </div>
+
+    <div id="hostel" class="section">
+      <div class="card" id="hostelCard"></div>
+    </div>
+
+    <div id="facilities" class="section">
+      <div class="card" id="facilityCard"></div>
+    </div>
+
+    <div id="attendance" class="section">
+      <div class="card" id="attendanceCard"></div>
+    </div>
+
+    <div id="fees" class="section">
+      <div class="card" id="feeCard"></div>
+    </div>
+
+    <div id="complaints" class="section">
+      <div class="card">
+        <h3>Add Complaint</h3>
+        <div class="field">
+          <label>Category</label>
+          <select id="complaintCategory">
+            <option value="Electrical">Electrical</option>
+            <option value="Plumbing">Plumbing</option>
+            <option value="Cleaning">Cleaning</option>
+            <option value="Security">Security</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Complaint</label>
+          <textarea id="complaintText" placeholder="Write your complaint"></textarea>
+        </div>
+        <button onclick="addComplaint()">Submit</button>
+      </div>
+      <div class="card" id="complaintList"></div>
+    </div>
+
+    <div id="notices" class="section">
+      <div class="card" id="noticeList"></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var currentStudent = null;
+    var selectedFeeId = null;
+    var sectionIds = ['home', 'room', 'hostel', 'facilities', 'attendance', 'fees', 'complaints', 'notices'];
+
+    window.onload = function () {
+      var user = getLoginUser('student');
+      if (!user) return;
+      currentStudent = getStudentByUsername(user.username);
+      byId('welcome').textContent = 'Welcome, ' + currentStudent.name;
+      loadStudentPage();
+    };
+
+    function openPart(name) {
+      showSection(name, sectionIds);
+    }
+
+    function loadStudentPage() {
+      var room = null;
+      for (var i = 0; i < roomData.length; i++) {
+        if (roomData[i].id === currentStudent.roomId) room = roomData[i];
+      }
+      var hostel = room ? getHostelById(room.hostelId) : null;
+
+      var studentComplaints = complaintData.filter(function (item) {
+        return item.studentId === currentStudent.id;
+      });
+
+      var myPendingFees = paymentData.filter(function (item) {
+        return item.studentId === currentStudent.id && item.status === 'PENDING';
+      }).length;
+
+      var todayPresent = attendanceData.some(function (item) {
+        return item.studentId === currentStudent.id && item.date === getTodayDateString() && item.status === 'PRESENT';
+      });
+
+      byId('studentStats').innerHTML =
+        '<div class="stat"><h3>Name</h3><p>' + currentStudent.name + '</p></div>' +
+        '<div class="stat"><h3>Course</h3><p>' + currentStudent.course + '</p></div>' +
+        '<div class="stat"><h3>Hostel</h3><p>' + (hostel ? hostel.name : 'Not assigned') + '</p></div>' +
+        '<div class="stat"><h3>Room</h3><p>' + (room ? room.number : 'Not given') + '</p></div>' +
+        '<div class="stat"><h3>Attendance Today</h3><p>' + (todayPresent ? 'Marked' : 'Pending') + '</p></div>' +
+        '<div class="stat"><h3>Complaints</h3><p>' + studentComplaints.length + '</p></div>' +
+        '<div class="stat"><h3>Pending Fees</h3><p>' + myPendingFees + '</p></div>';
+
+      byId('studentReminder').innerHTML =
+        '<h3>Important Reminder</h3>' +
+        '<p>You currently have <strong>' + myPendingFees + '</strong> pending fee record(s).</p>' +
+        '<p class="muted" style="margin-bottom:0;">Pay on time to avoid penalties and keep your room active.</p>';
+
+      byId('studentTimeline').innerHTML =
+        '<h3>Quick Timeline</h3>' +
+        '<div class="feed-item"><strong>Last Login:</strong><br>' + new Date().toLocaleString() + '</div>' +
+        '<div class="feed-item"><strong>Latest Complaint:</strong><br>' +
+          (studentComplaints.length ? studentComplaints[studentComplaints.length - 1].text : 'No complaint submitted yet') +
+        '</div>';
+
+      byId('roomCard').innerHTML = room
+        ? '<h3>My Room</h3><p>Hostel: ' + (hostel ? hostel.name : '-') + '</p><p>Room: ' + room.number + '</p><p>Block: ' + room.block + '</p><p>Type: ' + room.type + '</p><p>Occupancy: ' + room.occupied + '/' + room.capacity + '</p><p>Status: ' + tag(roomStatus(room)) + '</p>'
+        : '<h3>My Room</h3><p>No room allotted.</p><p><a href="preregister.html">Apply for a room</a></p>';
+
+      byId('hostelCard').innerHTML = hostel
+        ? '<h3>My Hostel Services</h3>' +
+          '<div class="notice-item"><strong>Hostel:</strong> ' + hostel.name + ' (' + hostel.type + ')</div>' +
+          '<div class="notice-item"><strong>Warden:</strong> ' + hostel.warden + '<br><strong>Contact:</strong> ' + hostel.contact + '</div>' +
+          '<div class="notice-item"><strong>Floors:</strong> ' + hostel.floors + '<br><strong>Facilities:</strong> ' + hostel.facilities + '</div>' +
+          '<p class="muted" style="margin-bottom:0;">For urgent support, contact warden first and then raise a complaint if needed.</p>'
+        : '<h3>My Hostel Services</h3><p>No hostel details available yet.</p>';
+
+      loadFacilities(hostel);
+      loadAttendance(hostel);
+
+      renderFeeSection();
+
+      loadComplaintList();
+      loadNotices();
+    }
+
+    function loadAttendance(hostel) {
+      var html = '<h3>Hostel Attendance</h3>';
+
+      if (!hostel) {
+        html += '<p>No hostel assigned. Attendance can be marked only after room allotment.</p>';
+        byId('attendanceCard').innerHTML = html;
+        return;
+      }
+
+      var today = getTodayDateString();
+      var alreadyPresent = attendanceData.some(function (item) {
+        return item.studentId === currentStudent.id && item.date === today && item.status === 'PRESENT';
+      });
+
+      html += '<p class="muted" style="margin:6px 0 10px;">Attendance can be marked only when you are inside ' + hostel.name + ' geofence area.</p>';
+      html += '<div class="notice-item">' +
+        '<strong>Geo Rule:</strong> You must be within ' + (hostel.geofenceMeters || 250) + ' meters of the hostel location.<br>' +
+        '<strong>Accuracy Rule:</strong> GPS accuracy must be 50 meters or better.<br>' +
+        '<strong>Status:</strong> ' + (alreadyPresent ? tag('PRESENT') + ' for today' : tag('PENDING') + ' for today') +
+      '</div>';
+
+      html += '<button ' + (alreadyPresent ? 'disabled' : '') + ' onclick="markAttendance()">' + (alreadyPresent ? 'Attendance Already Marked' : 'Mark Attendance Now') + '</button>';
+
+      var myAttendance = attendanceData
+        .filter(function (item) { return item.studentId === currentStudent.id; })
+        .sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
+
+      html += '<div class="table-wrap" style="margin-top:12px;">';
+      html += '<table><tr><th>Date</th><th>Time</th><th>Status</th><th>Distance</th><th>Accuracy</th><th>Note</th></tr>';
+      if (myAttendance.length === 0) {
+        html += '<tr><td colspan="6">No attendance records yet.</td></tr>';
+      } else {
+        for (var i = 0; i < myAttendance.length; i++) {
+          html += '<tr><td>' + myAttendance[i].date + '</td><td>' + myAttendance[i].time + '</td><td>' + tag(myAttendance[i].status) + '</td><td>' + myAttendance[i].distanceMeters + ' m</td><td>' + (myAttendance[i].accuracyMeters != null ? (myAttendance[i].accuracyMeters + ' m') : '-') + '</td><td>' + myAttendance[i].note + '</td></tr>';
+        }
+      }
+      html += '</table></div>';
+
+      byId('attendanceCard').innerHTML = html;
+    }
+
+    function markAttendance() {
+      var room = null;
+      for (var i = 0; i < roomData.length; i++) {
+        if (roomData[i].id === currentStudent.roomId) room = roomData[i];
+      }
+      var hostel = room ? getHostelById(room.hostelId) : null;
+      if (!hostel) {
+        alert('Hostel details not found.');
+        return;
+      }
+
+      var today = getTodayDateString();
+      var alreadyPresent = attendanceData.some(function (item) {
+        return item.studentId === currentStudent.id && item.date === today && item.status === 'PRESENT';
+      });
+      if (alreadyPresent) {
+        alert('Attendance is already marked for today.');
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported in this browser.');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+          var studentLat = position.coords.latitude;
+          var studentLon = position.coords.longitude;
+          var accuracy = Math.round(position.coords.accuracy || 9999);
+          var distance = getDistanceMeters(studentLat, studentLon, hostel.latitude, hostel.longitude);
+          var allowedRadius = hostel.geofenceMeters || 250;
+          var maxAccuracy = 50;
+
+          if (accuracy > maxAccuracy) {
+            attendanceData.push({
+              id: attendanceData.length ? attendanceData[attendanceData.length - 1].id + 1 : 1,
+              studentId: currentStudent.id,
+              hostelId: hostel.id,
+              date: today,
+              time: new Date().toLocaleTimeString(),
+              status: 'OUTSIDE',
+              distanceMeters: distance,
+              accuracyMeters: accuracy,
+              latitude: studentLat,
+              longitude: studentLon,
+              note: 'Attendance rejected: poor location accuracy (' + accuracy + ' m).'
+            });
+
+            saveAllData();
+            loadStudentPage();
+            alert('Location accuracy is too low (' + accuracy + ' m). Move to open area and try again.');
+            return;
+          }
+
+          var insideHostel = distance <= allowedRadius;
+
+          attendanceData.push({
+            id: attendanceData.length ? attendanceData[attendanceData.length - 1].id + 1 : 1,
+            studentId: currentStudent.id,
+            hostelId: hostel.id,
+            date: today,
+            time: new Date().toLocaleTimeString(),
+            status: insideHostel ? 'PRESENT' : 'OUTSIDE',
+            distanceMeters: distance,
+            accuracyMeters: accuracy,
+            latitude: studentLat,
+            longitude: studentLon,
+            note: insideHostel ? 'Attendance marked inside hostel geofence.' : 'Attendance rejected: outside hostel geofence.'
+          });
+
+          saveAllData();
+          loadStudentPage();
+
+          if (insideHostel) {
+            alert('Attendance marked successfully.');
+          } else {
+            alert('You are outside hostel area. Attendance not accepted.');
+          }
+        },
+        function () {
+          alert('Unable to get location. Please enable location permission and try again.');
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    function loadFacilities(hostel) {
+      var html = '<h3>Facility Access</h3>';
+
+      if (!hostel) {
+        html += '<p>No hostel assigned, so facilities cannot be shown yet.</p>';
+        byId('facilityCard').innerHTML = html;
+        return;
+      }
+
+      var myFacilities = getFacilitiesByHostel(hostel.id);
+      html += '<p class="muted" style="margin:6px 0 10px;">Facilities available for ' + hostel.name + '.</p>';
+
+      if (myFacilities.length === 0) {
+        html += '<p>No facilities added for this hostel yet.</p>';
+      } else {
+        html += '<table><tr><th>Facility</th><th>Category</th><th>Status</th><th>Timing</th><th>Contact</th><th>Notes</th></tr>';
+        for (var i = 0; i < myFacilities.length; i++) {
+          html += '<tr><td>' + myFacilities[i].name + '</td><td>' + myFacilities[i].category + '</td><td>' + tag(myFacilities[i].availability) + '</td><td>' + myFacilities[i].timing + '</td><td>' + myFacilities[i].contact + '</td><td>' + myFacilities[i].notes + '</td></tr>';
+        }
+        html += '</table>';
+      }
+
+      byId('facilityCard').innerHTML = html;
+    }
+
+    function renderFeeSection() {
+      var myFees = paymentData.filter(function (item) {
+        return item.studentId === currentStudent.id;
+      });
+
+      var html = '<h3>Fee Details</h3>';
+      html += '<p class="muted" style="margin-top:6px;">Keep receipts and references for future verification. Use payment method details below before you pay.</p>';
+
+      if (myFees.length === 0) {
+        html += '<p>No fee record found.</p>';
+        html += '<button onclick="createPendingFee()">Create Fee</button>';
+        html += '<div class="notice-item" style="margin-top:12px;"><strong>Payment Methods:</strong> UPI (instant), Card (online gateway), Cash (office receipt entry).</div>';
+        byId('feeCard').innerHTML = html;
+        return;
+      }
+
+      html += '<table><tr><th>Month</th><th>Due Date</th><th>Base Amount</th><th>Status</th><th>Method</th><th>Gateway Charge</th><th>Total Paid</th><th>Reference</th><th>Paid On</th><th>Action</th></tr>';
+      for (var i = 0; i < myFees.length; i++) {
+        var dueDate = '20 ' + myFees[i].month;
+        html += '<tr>' +
+          '<td>' + myFees[i].month + '</td>' +
+          '<td>' + dueDate + '</td>' +
+          '<td>Rs. ' + myFees[i].amount + '</td>' +
+          '<td>' + tag(myFees[i].status) + '</td>' +
+          '<td>' + (myFees[i].method || '-') + '</td>' +
+          '<td>' + (myFees[i].gatewayCharge != null ? ('Rs. ' + myFees[i].gatewayCharge) : '-') + '</td>' +
+          '<td>' + (myFees[i].totalPaid != null ? ('Rs. ' + myFees[i].totalPaid) : '-') + '</td>' +
+          '<td>' + (myFees[i].reference || '-') + '</td>' +
+          '<td>' + (myFees[i].paidOn || '-') + '</td>' +
+          '<td>' +
+            (myFees[i].status === 'PENDING'
+              ? '<button onclick="openPayForm(' + myFees[i].id + ')">Pay</button>'
+              : 'Paid') +
+          '</td>' +
+        '</tr>';
+      }
+      html += '</table>';
+
+      var pending = myFees.some(function (item) {
+        return item.status === 'PENDING';
+      });
+      if (!pending) {
+        html += '<p style="margin-top:10px;">All fees are paid. You can create next month fee for demo.</p>';
+        html += '<button class="secondary" onclick="createPendingFee()">Create Next Fee</button>';
+      }
+
+      html += '<div class="notice-item" style="margin-top:12px;">' +
+        '<strong>Method Details</strong><br>' +
+        'UPI: instant verification, no gateway charge.<br>' +
+        'Card: secure gateway, 1.5% convenience charge.<br>' +
+        'Cash: pay at office counter, updated in portal after verification.' +
+      '</div>';
+
+      html += '<div class="notice-item">' +
+        '<strong>Payment Safety Tips</strong><br>' +
+        'Always check payable amount before confirming.<br>' +
+        'Do not share UPI PIN/OTP with anyone.<br>' +
+        'Save your reference number and paid timestamp.' +
+      '</div>';
+
+      html += '<div id="payFormArea" style="display:none; margin-top:12px;">' +
+        '<h3>Pay Fee</h3>' +
+        '<div class="field"><label>Payment Method</label><select id="payMethod" onchange="updatePayPreview()"><option>UPI</option><option>Card</option><option>Cash</option></select></div>' +
+        '<div class="field"><label>Payer Name</label><input id="payerName" type="text" value="' + currentStudent.name + '"></div>' +
+        '<div class="field"><label>Reference Number</label><input id="payRef" type="text" placeholder="Enter UPI / Txn / Receipt number"></div>' +
+        '<div id="payInfo" class="notice-item"></div>' +
+        '<div id="paySummary" class="notice-item"></div>' +
+        '<button onclick="confirmPay()">Confirm Payment</button> ' +
+        '<button class="secondary" onclick="closePayForm()">Cancel</button>' +
+      '</div>';
+
+      byId('feeCard').innerHTML = html;
+    }
+
+    function createPendingFee() {
+      var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var now = new Date();
+      var month = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+
+      paymentData.push({
+        id: paymentData.length + 1,
+        studentId: currentStudent.id,
+        month: month,
+        amount: 4000,
+        status: 'PENDING'
+      });
+      currentStudent.feePaid = false;
+      saveAllData();
+      renderFeeSection();
+    }
+
+    function openPayForm(feeId) {
+      selectedFeeId = feeId;
+      byId('payFormArea').style.display = 'block';
+      updatePayPreview();
+    }
+
+    function closePayForm() {
+      selectedFeeId = null;
+      if (byId('payFormArea')) byId('payFormArea').style.display = 'none';
+    }
+
+    function getPaymentBreakdown(method, baseAmount) {
+      var charge = 0;
+      var note = '';
+
+      if (method === 'Card') {
+        charge = Math.round(baseAmount * 0.015);
+        note = 'Card gateway charge of 1.5% is applied.';
+      } else if (method === 'Cash') {
+        charge = 0;
+        note = 'Cash verification may take up to 24 hours in office records.';
+      } else {
+        charge = 0;
+        note = 'UPI payment is usually reflected instantly.';
+      }
+
+      return {
+        charge: charge,
+        total: baseAmount + charge,
+        note: note
+      };
+    }
+
+    function updatePayPreview() {
+      if (!selectedFeeId) return;
+      var selectedFee = null;
+      for (var i = 0; i < paymentData.length; i++) {
+        if (paymentData[i].id === selectedFeeId) selectedFee = paymentData[i];
+      }
+      if (!selectedFee) return;
+
+      var method = byId('payMethod').value;
+      var breakdown = getPaymentBreakdown(method, selectedFee.amount);
+
+      byId('payInfo').innerHTML = '<strong>Payment Note:</strong> ' + breakdown.note;
+      byId('paySummary').innerHTML =
+        '<strong>Payable Summary</strong><br>' +
+        'Base Amount: Rs. ' + selectedFee.amount + '<br>' +
+        'Gateway Charge: Rs. ' + breakdown.charge + '<br>' +
+        'Final Payable: <strong>Rs. ' + breakdown.total + '</strong>';
+    }
+
+    function confirmPay() {
+      if (!selectedFeeId) return;
+      var payerName = byId('payerName').value.trim();
+      var ref = byId('payRef').value.trim();
+
+      if (!payerName) {
+        alert('Please enter payer name.');
+        return;
+      }
+
+      if (!ref || ref.length < 4) {
+        alert('Please enter a valid reference number.');
+        return;
+      }
+
+      var method = byId('payMethod').value;
+
+      for (var i = 0; i < paymentData.length; i++) {
+        if (paymentData[i].id === selectedFeeId) {
+          var breakdown = getPaymentBreakdown(method, paymentData[i].amount);
+          paymentData[i].status = 'PAID';
+          paymentData[i].method = method;
+          paymentData[i].reference = ref;
+          paymentData[i].payerName = payerName;
+          paymentData[i].gatewayCharge = breakdown.charge;
+          paymentData[i].totalPaid = breakdown.total;
+          paymentData[i].processingNote = breakdown.note;
+          paymentData[i].paidOn = new Date().toLocaleString();
+        }
+      }
+      currentStudent.feePaid = true;
+      saveAllData();
+      selectedFeeId = null;
+      alert('Payment successful.');
+      loadStudentPage();
+    }
+
+    function addComplaint() {
+      var text = byId('complaintText').value.trim();
+      if (!text) return;
+
+      complaintData.push({
+        id: complaintData.length + 1,
+        studentId: currentStudent.id,
+        name: currentStudent.name,
+        category: byId('complaintCategory').value,
+        text: text,
+        status: 'OPEN'
+      });
+      saveAllData();
+      byId('complaintText').value = '';
+      byId('complaintCategory').value = 'Electrical';
+      loadComplaintList();
+      loadStudentPage();
+    }
+
+    function loadComplaintList() {
+      var studentComplaints = complaintData.filter(function (item) {
+        return item.studentId === currentStudent.id;
+      });
+
+      var html = '<h3>My Complaints</h3>';
+      if (studentComplaints.length === 0) html += '<p>No complaints added.</p>';
+
+      for (var i = 0; i < studentComplaints.length; i++) {
+        html += '<div class="notice-item"><strong>' + (studentComplaints[i].category || 'General') + '</strong><br>' + studentComplaints[i].text + '<br>Status: ' + tag(studentComplaints[i].status) + '</div>';
+      }
+      byId('complaintList').innerHTML = html;
+    }
+
+    function loadNotices() {
+      var html = '<h3>Notices</h3>';
+      if (noticeData.length === 0) html += '<p class="muted">No notices available.</p>';
+      for (var i = 0; i < noticeData.length; i++) {
+        html += '<div class="notice-item"><strong>' + noticeData[i].title + '</strong><br>' + noticeData[i].text + '</div>';
+      }
+      byId('noticeList').innerHTML = html;
+    }
+  </script>
+</body>
+</html>

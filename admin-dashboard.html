@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="topbar">
+    <h1>Admin Dashboard</h1>
+    <p id="adminDate"></p>
+  </div>
+
+  <div class="page">
+    <div class="menu">
+      <button onclick="openPart('summary')">Summary</button>
+      <button onclick="openPart('hostels')">Hostels</button>
+      <button onclick="openPart('facilities')">Facilities</button>
+      <button onclick="openPart('attendance')">Attendance</button>
+      <button onclick="openPart('rooms')">Rooms</button>
+      <button onclick="openPart('students')">Students</button>
+      <button onclick="openPart('complaints')">Complaints</button>
+      <button onclick="openPart('notices')">Notices</button>
+      <button onclick="openPart('prereg')">Pre-Registrations</button>
+      <button class="danger" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="summary" class="section active">
+      <div class="stats" id="adminStats"></div>
+      <div class="grid">
+        <div class="card highlight" id="adminAlerts"></div>
+        <div class="card card-soft" id="adminRecentFeed"></div>
+      </div>
+    </div>
+
+    <div id="rooms" class="section">
+      <div class="card">
+        <h3>Rooms</h3>
+        <p class="muted" style="margin:6px 0 10px;">Track occupancy, room type, and block-wise status in one place.</p>
+        <div class="table-wrap" id="roomTable"></div>
+      </div>
+    </div>
+
+    <div id="hostels" class="section">
+      <div class="card">
+        <h3>Hostel Management</h3>
+        <p class="muted" style="margin:6px 0 10px;">Add and maintain hostel-level details for operations, wardens, and services.</p>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+          <div class="field"><label>Hostel Name</label><input type="text" id="hostelName" placeholder="Example: Maple Residency"></div>
+          <div class="field"><label>Type</label><select id="hostelType"><option value="">Select</option><option>Boys</option><option>Girls</option><option>Co-ed</option></select></div>
+          <div class="field"><label>Warden Name</label><input type="text" id="hostelWarden" placeholder="Warden full name"></div>
+          <div class="field"><label>Contact Number</label><input type="text" id="hostelContact" placeholder="10-digit number"></div>
+          <div class="field"><label>Total Floors</label><input type="number" id="hostelFloors" min="1" placeholder="Example: 4"></div>
+          <div class="field"><label>Facilities</label><input type="text" id="hostelFacilities" placeholder="Wi-Fi, Laundry, Study Hall"></div>
+        </div>
+        <button onclick="addHostel()">Add Hostel</button>
+        <p id="hostelMsg" class="muted"></p>
+      </div>
+      <div class="card">
+        <h3>All Hostels</h3>
+        <div class="table-wrap" id="hostelTable"></div>
+      </div>
+    </div>
+
+    <div id="facilities" class="section">
+      <div class="card">
+        <h3>Facilities Management</h3>
+        <p class="muted" style="margin:6px 0 10px;">Add hostel facilities and update their availability for students and staff.</p>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+          <div class="field"><label>Hostel</label><select id="facilityHostel"></select></div>
+          <div class="field"><label>Facility Name</label><input type="text" id="facilityName" placeholder="Example: RO Drinking Water"></div>
+          <div class="field"><label>Category</label><select id="facilityCategory"><option value="">Select</option><option>Connectivity</option><option>Study</option><option>Utilities</option><option>Security</option><option>Health</option><option>Sports</option><option>Food</option><option>Other</option></select></div>
+          <div class="field"><label>Availability</label><select id="facilityAvailability"><option>AVAILABLE</option><option>LIMITED</option><option>MAINTENANCE</option><option>UNAVAILABLE</option></select></div>
+          <div class="field"><label>Timing</label><input type="text" id="facilityTiming" placeholder="Example: 6:00 AM - 10:00 PM"></div>
+          <div class="field"><label>Support Contact</label><input type="text" id="facilityContact" placeholder="Helpdesk / Warden / Ext"></div>
+          <div class="field" style="grid-column: 1 / -1;"><label>Notes</label><input type="text" id="facilityNotes" placeholder="Any important usage information"></div>
+        </div>
+        <button onclick="addFacility()">Add Facility</button>
+        <p id="facilityMsg" class="muted"></p>
+      </div>
+
+      <div class="card">
+        <h3>All Facilities</h3>
+        <div class="table-wrap" id="facilityTable"></div>
+      </div>
+    </div>
+
+    <div id="attendance" class="section">
+      <div class="card">
+        <h3>Student Attendance Monitor</h3>
+        <p class="muted" style="margin:6px 0 10px;">Attendance is accepted only for students inside hostel geofence. Outside attempts are logged.</p>
+        <div class="table-wrap" id="attendanceTable"></div>
+      </div>
+    </div>
+
+    <div id="students" class="section">
+      <div class="card">
+        <h3>Students</h3>
+        <p class="muted" style="margin:6px 0 10px;">Student list with fee indicators for fast follow-up.</p>
+        <div class="table-wrap" id="studentTable"></div>
+      </div>
+    </div>
+
+    <div id="complaints" class="section">
+      <div class="card">
+        <h3>Complaints</h3>
+        <p class="muted" style="margin:6px 0 10px;">Mark issues done as soon as maintenance is completed.</p>
+        <div class="table-wrap" id="adminComplaintList"></div>
+      </div>
+    </div>
+
+    <div id="notices" class="section">
+      <div class="card">
+        <h3>Add Notice</h3>
+        <div class="field">
+          <label>Title</label>
+          <input type="text" id="noticeTitle">
+        </div>
+        <div class="field">
+          <label>Message</label>
+          <textarea id="noticeText"></textarea>
+        </div>
+        <button onclick="addNotice()">Post Notice</button>
+      </div>
+      <div class="card" id="adminNoticeList"></div>
+    </div>
+
+    <div id="prereg" class="section">
+      <div class="card">
+        <h3>Pre-Registrations</h3>
+        <p class="muted" style="margin:6px 0 10px;">Review student requests and all submitted contact details.</p>
+        <div class="table-wrap" id="preregTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var sectionIds = ['summary', 'hostels', 'facilities', 'attendance', 'rooms', 'students', 'complaints', 'notices', 'prereg'];
+
+    window.onload = function () {
+      if (!getLoginUser('admin')) return;
+      byId('adminDate').textContent = 'Snapshot: ' + new Date().toLocaleString();
+      loadAdminPage();
+    };
+
+    function openPart(name) {
+      showSection(name, sectionIds);
+    }
+
+    function loadAdminPage() {
+      var paidCount = paymentData.filter(function (item) { return item.status === 'PAID'; }).length;
+      var openComplaints = complaintData.filter(function (item) { return item.status === 'OPEN'; }).length;
+      var filledSeats = 0;
+      var totalSeats = 0;
+      for (var i = 0; i < roomData.length; i++) {
+        filledSeats += roomData[i].occupied;
+        totalSeats += roomData[i].capacity;
+      }
+      var occupancy = totalSeats ? Math.round((filledSeats / totalSeats) * 100) : 0;
+
+      byId('adminStats').innerHTML =
+        '<div class="stat"><h3>Total Hostels</h3><p>' + hostelData.length + '</p></div>' +
+        '<div class="stat"><h3>Total Facilities</h3><p>' + facilityData.length + '</p></div>' +
+        '<div class="stat"><h3>Attendance Logs</h3><p>' + attendanceData.length + '</p></div>' +
+        '<div class="stat"><h3>Total Rooms</h3><p>' + roomData.length + '</p></div>' +
+        '<div class="stat"><h3>Total Students</h3><p>' + studentData.length + '</p></div>' +
+        '<div class="stat"><h3>Open Complaints</h3><p>' + openComplaints + '</p></div>' +
+        '<div class="stat"><h3>Fee Paid Records</h3><p>' + paidCount + '</p></div>' +
+        '<div class="stat"><h3>Occupancy</h3><p>' + occupancy + '%</p></div>';
+
+      byId('adminAlerts').innerHTML =
+        '<h3>Priority Alerts</h3>' +
+        '<p><strong>' + hostelData.length + '</strong> hostels are configured in system settings.</p>' +
+        '<p><strong>' + facilityData.length + '</strong> facilities are listed for resident services.</p>' +
+        '<p><strong>' + attendanceData.filter(function (item) { return item.status === 'OUTSIDE'; }).length + '</strong> outside attendance attempts recorded.</p>' +
+        '<p><strong>' + openComplaints + '</strong> complaints are still open.</p>' +
+        '<p><strong>' + preregData.length + '</strong> pre-registrations are waiting in queue.</p>' +
+        '<p class="muted" style="margin-bottom:0;">Use the tabs above to take action quickly.</p>';
+
+      byId('adminRecentFeed').innerHTML =
+        '<h3>Recent Activity</h3>' +
+        '<div class="feed-item"><strong>Latest Notice:</strong><br>' +
+          (noticeData.length ? noticeData[noticeData.length - 1].title : 'No notice posted yet') +
+        '</div>' +
+        '<div class="feed-item"><strong>Latest Complaint:</strong><br>' +
+          (complaintData.length ? complaintData[complaintData.length - 1].text : 'No complaint yet') +
+        '</div>';
+
+      loadRooms();
+      loadHostels();
+      loadFacilityHostelOptions();
+      loadFacilities();
+      loadAttendance();
+      loadStudents();
+      loadComplaints();
+      loadNotices();
+      loadPrereg();
+    }
+
+    function loadAttendance() {
+      var html = '<table><tr><th>Student</th><th>Hostel</th><th>Date</th><th>Time</th><th>Status</th><th>Distance</th><th>Accuracy</th><th>Note</th></tr>';
+      var logs = attendanceData.slice().sort(function (a, b) {
+        return (b.date + b.time).localeCompare(a.date + a.time);
+      });
+
+      if (logs.length === 0) {
+        html += '<tr><td colspan="8">No attendance logs yet.</td></tr>';
+      } else {
+        for (var i = 0; i < logs.length; i++) {
+          var student = studentData.find(function (item) { return item.id === logs[i].studentId; });
+          var hostel = getHostelById(logs[i].hostelId);
+          html += '<tr><td>' + (student ? student.name : '-') + '</td><td>' + (hostel ? hostel.name : '-') + '</td><td>' + logs[i].date + '</td><td>' + logs[i].time + '</td><td>' + tag(logs[i].status) + '</td><td>' + logs[i].distanceMeters + ' m</td><td>' + (logs[i].accuracyMeters != null ? (logs[i].accuracyMeters + ' m') : '-') + '</td><td>' + logs[i].note + '</td></tr>';
+        }
+      }
+
+      html += '</table>';
+      byId('attendanceTable').innerHTML = html;
+    }
+
+    function loadFacilityHostelOptions() {
+      var options = '<option value="">Select hostel</option>';
+      for (var i = 0; i < hostelData.length; i++) {
+        options += '<option value="' + hostelData[i].id + '">' + hostelData[i].name + '</option>';
+      }
+      byId('facilityHostel').innerHTML = options;
+    }
+
+    function addFacility() {
+      var hostelId = parseInt(byId('facilityHostel').value, 10);
+      var name = byId('facilityName').value.trim();
+      var category = byId('facilityCategory').value;
+      var availability = byId('facilityAvailability').value;
+      var timing = byId('facilityTiming').value.trim();
+      var contact = byId('facilityContact').value.trim();
+      var notes = byId('facilityNotes').value.trim();
+
+      if (!hostelId || !name || !category || !availability || !timing || !contact || !notes) {
+        byId('facilityMsg').textContent = 'Please fill all facility details.';
+        return;
+      }
+
+      facilityData.push({
+        id: facilityData.length ? facilityData[facilityData.length - 1].id + 1 : 1,
+        hostelId: hostelId,
+        name: name,
+        category: category,
+        availability: availability,
+        timing: timing,
+        contact: contact,
+        notes: notes
+      });
+
+      saveAllData();
+      byId('facilityHostel').value = '';
+      byId('facilityName').value = '';
+      byId('facilityCategory').value = '';
+      byId('facilityAvailability').value = 'AVAILABLE';
+      byId('facilityTiming').value = '';
+      byId('facilityContact').value = '';
+      byId('facilityNotes').value = '';
+      byId('facilityMsg').textContent = 'Facility added successfully.';
+
+      loadFacilities();
+      loadAdminPage();
+    }
+
+    function loadFacilities() {
+      var html = '<table><tr><th>Hostel</th><th>Facility</th><th>Category</th><th>Status</th><th>Timing</th><th>Contact</th><th>Notes</th></tr>';
+      for (var i = 0; i < facilityData.length; i++) {
+        var hostel = getHostelById(facilityData[i].hostelId);
+        html += '<tr><td>' + (hostel ? hostel.name : '-') + '</td><td>' + facilityData[i].name + '</td><td>' + facilityData[i].category + '</td><td>' + tag(facilityData[i].availability) + '</td><td>' + facilityData[i].timing + '</td><td>' + facilityData[i].contact + '</td><td>' + facilityData[i].notes + '</td></tr>';
+      }
+      html += '</table>';
+      byId('facilityTable').innerHTML = html;
+    }
+
+    function addHostel() {
+      var name = byId('hostelName').value.trim();
+      var type = byId('hostelType').value;
+      var warden = byId('hostelWarden').value.trim();
+      var contact = byId('hostelContact').value.trim();
+      var floors = parseInt(byId('hostelFloors').value, 10);
+      var facilities = byId('hostelFacilities').value.trim();
+
+      if (!name || !type || !warden || !contact || !floors || !facilities) {
+        byId('hostelMsg').textContent = 'Please fill all hostel details.';
+        return;
+      }
+
+      if (!/^\d{10}$/.test(contact)) {
+        byId('hostelMsg').textContent = 'Contact number should be 10 digits.';
+        return;
+      }
+
+      var exists = hostelData.some(function (item) { return item.name.toLowerCase() === name.toLowerCase(); });
+      if (exists) {
+        byId('hostelMsg').textContent = 'Hostel name already exists.';
+        return;
+      }
+
+      hostelData.push({
+        id: hostelData.length ? hostelData[hostelData.length - 1].id + 1 : 1,
+        name: name,
+        type: type,
+        warden: warden,
+        contact: contact,
+        floors: floors,
+        facilities: facilities
+      });
+
+      saveAllData();
+      byId('hostelName').value = '';
+      byId('hostelType').value = '';
+      byId('hostelWarden').value = '';
+      byId('hostelContact').value = '';
+      byId('hostelFloors').value = '';
+      byId('hostelFacilities').value = '';
+      byId('hostelMsg').textContent = 'Hostel added successfully.';
+      loadHostels();
+      loadAdminPage();
+    }
+
+    function loadHostels() {
+      var html = '<table><tr><th>Hostel Name</th><th>Type</th><th>Warden</th><th>Contact</th><th>Floors</th><th>Rooms</th><th>Facilities</th></tr>';
+
+      for (var i = 0; i < hostelData.length; i++) {
+        var roomCount = roomData.filter(function (room) { return room.hostelId === hostelData[i].id; }).length;
+        html += '<tr><td>' + hostelData[i].name + '</td><td>' + hostelData[i].type + '</td><td>' + hostelData[i].warden + '</td><td>' + hostelData[i].contact + '</td><td>' + hostelData[i].floors + '</td><td>' + roomCount + '</td><td>' + hostelData[i].facilities + '</td></tr>';
+      }
+
+      html += '</table>';
+      byId('hostelTable').innerHTML = html;
+    }
+
+    function loadRooms() {
+      var html = '<table><tr><th>Hostel</th><th>Room</th><th>Block</th><th>Type</th><th>Capacity</th><th>Occupied</th><th>Status</th></tr>';
+      for (var i = 0; i < roomData.length; i++) {
+        var hostel = getHostelById(roomData[i].hostelId);
+        html += '<tr><td>' + (hostel ? hostel.name : '-') + '</td><td>' + roomData[i].number + '</td><td>' + roomData[i].block + '</td><td>' + roomData[i].type + '</td><td>' + roomData[i].capacity + '</td><td>' + roomData[i].occupied + '</td><td>' + tag(roomStatus(roomData[i])) + '</td></tr>';
+      }
+      html += '</table>';
+      byId('roomTable').innerHTML = html;
+    }
+
+    function loadStudents() {
+      var html = '<table><tr><th>Name</th><th>Course</th><th>Year</th><th>Room</th><th>Hostel</th><th>Fee</th></tr>';
+      for (var i = 0; i < studentData.length; i++) {
+        var studentRoom = roomData.find(function (room) { return room.id === studentData[i].roomId; });
+        var studentHostel = studentRoom ? getHostelById(studentRoom.hostelId) : null;
+        html += '<tr><td>' + studentData[i].name + '</td><td>' + studentData[i].course + '</td><td>' + studentData[i].year + '</td><td>' + (studentRoom ? studentRoom.number : 'N/A') + '</td><td>' + (studentHostel ? studentHostel.name : '-') + '</td><td>' + (studentData[i].feePaid ? tag('PAID') : tag('PENDING')) + '</td></tr>';
+      }
+      html += '</table>';
+      byId('studentTable').innerHTML = html;
+    }
+
+    function loadComplaints() {
+      var html = '<table><tr><th>Name</th><th>Complaint</th><th>Status</th><th>Action</th></tr>';
+      for (var i = 0; i < complaintData.length; i++) {
+        html += '<tr><td>' + complaintData[i].name + '</td><td>' + complaintData[i].text + '</td><td>' + tag(complaintData[i].status) + '</td><td>' +
+          (complaintData[i].status === 'DONE'
+            ? '<span class="muted">Completed</span>'
+            : '<button onclick="solveComplaint(' + complaintData[i].id + ')">Mark Done</button>') +
+        '</td></tr>';
+      }
+      html += '</table>';
+      byId('adminComplaintList').innerHTML = html;
+    }
+
+    function solveComplaint(id) {
+      for (var i = 0; i < complaintData.length; i++) {
+        if (complaintData[i].id === id) complaintData[i].status = 'DONE';
+      }
+      saveAllData();
+      loadComplaints();
+    }
+
+    function addNotice() {
+      var title = byId('noticeTitle').value.trim();
+      var text = byId('noticeText').value.trim();
+      if (!title || !text) return;
+
+      noticeData.push({
+        id: noticeData.length + 1,
+        title: title,
+        text: text
+      });
+      saveAllData();
+      byId('noticeTitle').value = '';
+      byId('noticeText').value = '';
+      loadNotices();
+    }
+
+    function loadNotices() {
+      var html = '<h3>All Notices</h3>';
+      if (noticeData.length === 0) html += '<p class="muted">No notices posted.</p>';
+      for (var i = 0; i < noticeData.length; i++) {
+        html += '<div class="notice-item"><strong>' + noticeData[i].title + '</strong><br>' + noticeData[i].text + '</div>';
+      }
+      byId('adminNoticeList').innerHTML = html;
+    }
+
+    function loadPrereg() {
+      var html = '<table><tr><th>Name</th><th>Course</th><th>Year</th><th>Gender</th><th>Email</th><th>Phone</th><th>Guardian</th><th>Preferred Hostel</th><th>Room</th><th>Food</th><th>Medical</th><th>Status</th><th>Submitted</th></tr>';
+      for (var i = 0; i < preregData.length; i++) {
+        html += '<tr><td>' + preregData[i].name + '</td><td>' + preregData[i].course + '</td><td>' + (preregData[i].year || '-') + '</td><td>' + preregData[i].gender + '</td><td>' + (preregData[i].email || '-') + '</td><td>' + (preregData[i].phone || '-') + '</td><td>' + (preregData[i].guardian || '-') + '</td><td>' + (preregData[i].preferredHostel || '-') + '</td><td>' + preregData[i].room + '</td><td>' + (preregData[i].diet || '-') + '</td><td>' + (preregData[i].medical || '-') + '</td><td>' + tag(preregData[i].status) + '</td><td>' + (preregData[i].submittedAt || '-') + '</td></tr>';
+      }
+      html += '</table>';
+      byId('preregTable').innerHTML = html;
+    }
+  </script>
+</body>
+</html>

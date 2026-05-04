@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Register</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="simple-header">
+    <h1>Hostel Pre-Registration</h1>
+    <p>Reserve your room in advance with complete details</p>
+  </div>
+
+  <div class="page">
+    <div class="card">
+      <h2>Student Form</h2>
+      <p class="muted" style="margin-top:6px;">Fill all details so the admin team can approve your room request faster.</p>
+
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="name" placeholder="Your full name">
+      </div>
+
+      <div class="field">
+        <label>Course</label>
+        <input type="text" id="course" placeholder="Example: B.Tech CSE">
+      </div>
+
+      <div class="field">
+        <label>Academic Year</label>
+        <select id="year">
+          <option value="">Select year</option>
+          <option>1st Year</option>
+          <option>2nd Year</option>
+          <option>3rd Year</option>
+          <option>4th Year</option>
+          <option>PG</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Gender</label>
+        <select id="gender">
+          <option value="">Select</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="name@email.com">
+      </div>
+
+      <div class="field">
+        <label>Mobile Number</label>
+        <input type="text" id="phone" placeholder="10-digit mobile number">
+      </div>
+
+      <div class="field">
+        <label>Guardian Name</label>
+        <input type="text" id="guardian" placeholder="Parent / Guardian name">
+      </div>
+
+      <div class="field">
+        <label>Preferred Hostel</label>
+        <select id="preferredHostel" onchange="loadRooms()"></select>
+      </div>
+
+      <div class="field">
+        <label>Choose Room</label>
+        <select id="room"></select>
+      </div>
+
+      <div class="field">
+        <label>Food Preference</label>
+        <select id="diet">
+          <option value="">Select preference</option>
+          <option value="Veg">Veg</option>
+          <option value="Non-Veg">Non-Veg</option>
+          <option value="Eggetarian">Eggetarian</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Medical Notes (Optional)</label>
+        <textarea id="medical" placeholder="Allergies, medication, or support needed"></textarea>
+      </div>
+
+      <div id="roomInsights" class="feed-item highlight"></div>
+
+      <button onclick="submitForm()">Submit</button>
+      <p id="formMsg" class="muted"></p>
+      <p><a href="index.html">Back to login</a></p>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    window.onload = function () {
+      loadHostels();
+      loadRooms();
+    };
+
+    function loadHostels() {
+      var options = '<option value="">Select hostel</option>';
+      for (var i = 0; i < hostelData.length; i++) {
+        options += '<option value="' + hostelData[i].name + '">' + hostelData[i].name + ' (' + hostelData[i].type + ')</option>';
+      }
+      byId('preferredHostel').innerHTML = options;
+    }
+
+    function loadRooms() {
+      var hostelName = byId('preferredHostel').value;
+      var selectedHostel = getHostelByName(hostelName);
+      var options = '<option value="">Select room</option>';
+      var availableCount = 0;
+
+      for (var i = 0; i < roomData.length; i++) {
+        var matchHostel = selectedHostel ? roomData[i].hostelId === selectedHostel.id : true;
+        if (roomStatus(roomData[i]) !== 'FULL' && matchHostel) {
+          availableCount += 1;
+          options += '<option value="' + roomData[i].number + '">' + roomData[i].number + ' - ' + roomData[i].type + ' (' + roomData[i].occupied + '/' + roomData[i].capacity + ' occupied)</option>';
+        }
+      }
+
+      byId('room').innerHTML = options;
+
+      byId('roomInsights').innerHTML =
+        '<strong>Current Availability</strong><br>' +
+        (selectedHostel ? ('Hostel: <strong>' + selectedHostel.name + '</strong><br>') : '') +
+        'Open Rooms: <strong>' + availableCount + '</strong>' + (selectedHostel ? '' : (' out of ' + roomData.length)) + '<br>' +
+        'Tip: Choose your preferred hostel first to see matching room options.';
+    }
+
+    function submitForm() {
+      var name = byId('name').value.trim();
+      var course = byId('course').value.trim();
+      var year = byId('year').value;
+      var gender = byId('gender').value;
+      var email = byId('email').value.trim();
+      var phone = byId('phone').value.trim();
+      var guardian = byId('guardian').value.trim();
+      var preferredHostel = byId('preferredHostel').value;
+      var room = byId('room').value;
+      var diet = byId('diet').value;
+      var medical = byId('medical').value.trim();
+
+      if (!name || !course || !year || !gender || !email || !phone || !guardian || !preferredHostel || !room || !diet) {
+        byId('formMsg').textContent = 'Please fill all fields.';
+        return;
+      }
+
+      if (!/^\d{10}$/.test(phone)) {
+        byId('formMsg').textContent = 'Enter a valid 10-digit mobile number.';
+        return;
+      }
+
+      preregData.push({
+        id: preregData.length + 1,
+        name: name,
+        course: course,
+        year: year,
+        gender: gender,
+        email: email,
+        phone: phone,
+        guardian: guardian,
+        preferredHostel: preferredHostel,
+        room: room,
+        diet: diet,
+        medical: medical,
+        status: 'PENDING',
+        submittedAt: new Date().toLocaleString()
+      });
+      saveAllData();
+      byId('formMsg').textContent = 'Pre-registration saved successfully.';
+      byId('name').value = '';
+      byId('course').value = '';
+      byId('year').value = '';
+      byId('gender').value = '';
+      byId('email').value = '';
+      byId('phone').value = '';
+      byId('guardian').value = '';
+      byId('preferredHostel').value = '';
+      byId('room').value = '';
+      byId('diet').value = '';
+      byId('medical').value = '';
+      loadRooms();
+    }
+  </script>
+</body>
+</html>
